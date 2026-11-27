@@ -1,0 +1,18 @@
+# Fails when the generated pages drift from linkedin-posts.html.
+# make_standalone.py writes both files. A forgotten rebuild ships the old page.
+name: standalone
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rebuild and check the generated pages
+        run: python3 build/make_standalone.py && git diff --exit-code -- linkedin-posts-standalone.html index.html && node build/test_linkhash.mjs

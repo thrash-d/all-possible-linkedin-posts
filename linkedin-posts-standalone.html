@@ -1066,6 +1066,27 @@
 
   function dials() { return { coh: +$("coh").value, brag: +$("brag").value, dash: +$("dash").value, tags: +$("tags").value }; }
 
+  // link-hash:start
+  function encodePostLink(seed, d) {
+    return "#p" + seed + ".c" + d.coh + "b" + d.brag + "d" + d.dash + "t" + d.tags;
+  }
+  function decodePostLink(hash) {
+    const bare = /^#p([a-z0-9]+)$/i.exec(hash);
+    if (bare) return { seed: bare[1], dials: null };
+    // Optional h: an old example included a haiku dial this page does not have.
+    const full = /^#p([a-z0-9]+)\.c([0-3])b([0-3])d([0-3])t([0-8])(?:h[0-9])?$/i.exec(hash);
+    if (!full) return null;
+    return { seed: full[1], dials: { coh: +full[2], brag: +full[3], dash: +full[4], tags: +full[5] } };
+  }
+  // link-hash:end
+
+  function applyDials(d) {
+    $("coh").value = String(d.coh);
+    $("brag").value = String(d.brag);
+    $("dash").value = String(d.dash);
+    $("tags").value = String(d.tags);
+  }
+
   function renderPost(seed) {
     const p = gen.build(seed, dials());
     const art = el("article", "post");
@@ -1080,7 +1101,7 @@
     const actions = el("div", "actions");
     const cText = el("button", null, "Copy text"); cText.type = "button"; cText.addEventListener("click", () => copy(gen.build(seed, dials()).text));
     const cLink = el("button", null, "Copy link"); cLink.type = "button";
-    cLink.addEventListener("click", () => copy(location.href.split("#")[0] + "#p" + seed));
+    cLink.addEventListener("click", () => copy(location.href.split("#")[0] + encodePostLink(seed, dials())));
     actions.append(cText, cLink, el("span", "no", seed));
     art.append(author, body, stats, actions);
     return art;
@@ -1099,9 +1120,10 @@
   function start() {
     $("count").textContent = `${gen.fmt(gen.wordCount)} words × ${gen.shapes} post shapes × ${gen.themeCount} themes.`;
     $("loading").textContent = "The feed doesn't end.";
+    const linked = decodePostLink(location.hash);
+    if (linked && linked.dials) applyDials(linked.dials);
     syncOutputs();
-    const linked = /^#p([a-z0-9]+)$/i.exec(location.hash);
-    if (linked) feed.append(renderPost(linked[1]));
+    if (linked) feed.append(renderPost(linked.seed));
     append(linked ? 2 : 3);
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) append(3); }, { rootMargin: "600px" }).observe($("sentinel"));
